@@ -1,0 +1,28 @@
+name: Post Event to Mattermost
+on:
+  workflow_call:
+    secrets:
+      ZITI_MATTERMOST_IDENTITY:
+        required: false
+      # one webhook URL per line, since a Mattermost incoming webhook posts to a single channel
+      webhookUrl:
+        required: false
+
+permissions:
+  contents: read
+
+jobs:
+  mattermost_webhook:
+    runs-on: ubuntu-latest
+    name: Ziti Mattermost Action - Py
+    # a chat notification must never fail the caller's checks
+    continue-on-error: true
+    # the webhook is dialed over the ziti overlay, so cap the job in case it hangs
+    timeout-minutes: 5
+    steps:
+    - uses: openziti/ziti-mattermost-action-py@main
+      with:
+        zitiId: ${{ secrets.ZITI_MATTERMOST_IDENTITY }}
+        webhookUrl: ${{ secrets.webhookUrl }}
+        eventJson: ${{ toJson(github.event) }}
+        senderUsername: GitHubZ
